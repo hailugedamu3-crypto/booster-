@@ -1,0 +1,80 @@
+name: Build BOOSTORA Android APK
+
+on:
+  push:
+    branches: ["**"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-apk:
+    name: Build & Verify BOOSTORA.apk
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: gradle
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK 36.1 & accept licenses
+        shell: bash
+        run: |
+          SDK_MANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDK_MANAGER" --licenses >/dev/null 2>&1 || true
+          "$SDK_MANAGER" "platforms;android-36" "platforms;android-36.1" "build-tools;36.0.0" || true
+
+      - name: Restore project signing keystore for Firebase Google Sign-In
+        shell: bash
+        run: |
+          if [ ! -f debug.keystore ] && [ -f debug.keystore.base64 ]; then
+            base64 -d debug.keystore.base64 > debug.keystore
+          fi
+          chmod +x gradlew
+
+      - name: Run unit tests & build signed installable APK
+        shell: bash
+        run: |
+          ./gradlew :app:testDebugUnitTest --tests com.example.ExampleUnitTest :app:assembleDebug --no-daemon
+
+      - name: Package & verify BOOSTORA.apk
+        shell: bash
+        run: |
+          mkdir -p dist
+          cp app/build/outputs/apk/debug/app-debug.apk dist/BOOSTORA.apk
+          unzip -tq dist/BOOSTORA.apk
+          BUILD_TOOLS=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)
+          "$BUILD_TOOLS/apksigner" verify --verbose --print-certs dist/BOOSTORA.apk
+          ls -lh dist/BOOSTORA.apk
+
+      - name: Upload BOOSTORA.apk as GitHub Actions artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: BOOSTORA.apk
+          path: dist/BOOSTORA.apk
+          retention-days: 30
+
+      - name: Publish direct BOOSTORA.apk download in GitHub Releases
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          TAG="latest-apk"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist/BOOSTORA.apk --clobber
+          else
+            gh release create "$TAG" dist/BOOSTORA.apk \
+              --title "BOOSTORA Android APK (Latest)" \
+              --notes "Direct installable Android APK for BOOSTORA (tap BOOSTORA.apk below on your Android phone to download and install)."
+          fi

@@ -1,0 +1,6 @@
+{
+  "name": "BOOSTORA",
+  "description": "All-in-one social media services platform with wallet, Ethiopian payment verification, order tracking, referrals, and admin management.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

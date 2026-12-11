@@ -1,0 +1,316 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "Authenticated Boostora user profile and preferences.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "displayName": { "type": "string" },
+        "username": { "type": "string" },
+        "email": { "type": "string" },
+        "photoUrl": { "type": "string" },
+        "language": { "type": "string", "enum": ["en", "am"] },
+        "themeMode": { "type": "string", "enum": ["dark", "light", "system"] },
+        "role": { "type": "string", "enum": ["user", "admin"] },
+        "status": { "type": "string", "enum": ["active", "suspended"] },
+        "referralCode": { "type": "string" },
+        "referredBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()" }
+      },
+      "required": ["userId", "displayName", "username", "email", "language", "themeMode", "role", "status", "referralCode", "createdAt", "updatedAt"]
+    },
+    "AdminAllowlist": {
+      "title": "AdminAllowlist",
+      "description": "Explicitly authorized administrator record verified by UID.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "email": { "type": "string" },
+        "displayName": { "type": "string" },
+        "addedBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "displayName", "addedBy", "createdAt", "updatedAt"]
+    },
+    "Platform": {
+      "title": "Platform",
+      "description": "Supported social media platform category.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "slug": { "type": "string" },
+        "description": { "type": "string" },
+        "descriptionAm": { "type": "string" },
+        "brandColorHex": { "type": "string" },
+        "iconKey": { "type": "string" },
+        "logoUrl": { "type": "string" },
+        "enabled": { "type": "boolean" },
+        "sortOrder": { "type": "integer" },
+        "officialApiStatus": { "type": "string", "enum": ["authorized_provider", "manual_fulfillment", "official_link", "unavailable"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "slug", "description", "descriptionAm", "brandColorHex", "iconKey", "enabled", "sortOrder", "officialApiStatus", "createdAt", "updatedAt"]
+    },
+    "Service": {
+      "title": "Service",
+      "description": "Authorized social media service offering under a platform.",
+      "type": "object",
+      "properties": {
+        "platformId": { "type": "string" },
+        "platformName": { "type": "string" },
+        "category": { "type": "string" },
+        "title": { "type": "string" },
+        "titleAm": { "type": "string" },
+        "description": { "type": "string" },
+        "descriptionAm": { "type": "string" },
+        "fulfillmentMethod": { "type": "string", "enum": ["authorized_api", "manual_verified", "official_link", "unavailable"] },
+        "officialRechargeUrl": { "type": "string" },
+        "pricePer1000Etb": { "type": "number" },
+        "minQuantity": { "type": "integer" },
+        "maxQuantity": { "type": "integer" },
+        "enabled": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["platformId", "platformName", "category", "title", "titleAm", "description", "descriptionAm", "fulfillmentMethod", "pricePer1000Etb", "minQuantity", "maxQuantity", "enabled", "createdAt", "updatedAt"]
+    },
+    "Wallet": {
+      "title": "Wallet",
+      "description": "User wallet balance and cumulative deposit/spend totals.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "availableBalanceEtb": { "type": "number" },
+        "totalDepositedEtb": { "type": "number" },
+        "totalSpentEtb": { "type": "number" },
+        "currency": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "availableBalanceEtb", "totalDepositedEtb", "totalSpentEtb", "currency", "createdAt", "updatedAt"]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Customer service order tied to a platform, service, and wallet transaction.",
+      "type": "object",
+      "properties": {
+        "orderNumber": { "type": "string" },
+        "userId": { "type": "string" },
+        "userEmail": { "type": "string" },
+        "platformId": { "type": "string" },
+        "platformName": { "type": "string" },
+        "serviceId": { "type": "string" },
+        "serviceTitle": { "type": "string" },
+        "category": { "type": "string" },
+        "fulfillmentMethod": { "type": "string" },
+        "targetUrl": { "type": "string" },
+        "quantity": { "type": "integer" },
+        "unitPricePer1000Etb": { "type": "number" },
+        "totalPriceEtb": { "type": "number" },
+        "status": { "type": "string", "enum": ["Pending", "Processing", "Completed", "Cancelled", "Refunded", "Failed"] },
+        "adminNotes": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["orderNumber", "userId", "userEmail", "platformId", "platformName", "serviceId", "serviceTitle", "category", "fulfillmentMethod", "targetUrl", "quantity", "unitPricePer1000Etb", "totalPriceEtb", "status", "createdAt", "updatedAt"]
+    },
+    "Transaction": {
+      "title": "Transaction",
+      "description": "Immutable financial ledger record for deposits, orders, refunds, and referrals.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "type": { "type": "string", "enum": ["deposit", "order_deduction", "refund", "referral_reward"] },
+        "amountEtb": { "type": "number" },
+        "balanceAfterEtb": { "type": "number" },
+        "status": { "type": "string", "enum": ["Pending", "Completed", "Rejected"] },
+        "referenceId": { "type": "string" },
+        "description": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "type", "amountEtb", "balanceAfterEtb", "status", "referenceId", "description", "createdAt", "updatedAt"]
+    },
+    "Deposit": {
+      "title": "Deposit",
+      "description": "Ethiopian payment deposit request awaiting manual admin verification.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "userEmail": { "type": "string" },
+        "userName": { "type": "string" },
+        "provider": { "type": "string", "enum": ["Telebirr", "CBE", "Other"] },
+        "providerAccountName": { "type": "string" },
+        "providerAccountNumber": { "type": "string" },
+        "amountEtb": { "type": "number" },
+        "transactionRef": { "type": "string" },
+        "receiptNote": { "type": "string" },
+        "receiptImageBase64": { "type": "string" },
+        "status": { "type": "string", "enum": ["Pending verification", "Approved", "Rejected"] },
+        "adminNote": { "type": "string" },
+        "reviewedBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "userEmail", "userName", "provider", "providerAccountName", "providerAccountNumber", "amountEtb", "transactionRef", "status", "createdAt", "updatedAt"]
+    },
+    "Notification": {
+      "title": "Notification",
+      "description": "In-app user or broadcast notification.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "titleAm": { "type": "string" },
+        "message": { "type": "string" },
+        "messageAm": { "type": "string" },
+        "type": { "type": "string", "enum": ["order", "payment", "promo", "system"] },
+        "read": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "titleAm", "message", "messageAm", "type", "read", "createdAt", "updatedAt"]
+    },
+    "Referral": {
+      "title": "Referral",
+      "description": "One-per-referred-user referral attribution and admin-verified reward record.",
+      "type": "object",
+      "properties": {
+        "referrerUid": { "type": "string" },
+        "referredUid": { "type": "string" },
+        "referredEmail": { "type": "string" },
+        "referralCode": { "type": "string" },
+        "rewardAmountEtb": { "type": "number" },
+        "status": { "type": "string", "enum": ["Pending", "Credited", "Blocked"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["referrerUid", "referredUid", "referredEmail", "referralCode", "rewardAmountEtb", "status", "createdAt", "updatedAt"]
+    },
+    "AppSettings": {
+      "title": "AppSettings",
+      "description": "Global Boostora configuration managed by admins.",
+      "type": "object",
+      "properties": {
+        "appName": { "type": "string" },
+        "tagline": { "type": "string" },
+        "logoUrl": { "type": "string" },
+        "announcementEn": { "type": "string" },
+        "announcementAm": { "type": "string" },
+        "telebirrName": { "type": "string" },
+        "telebirrNumber": { "type": "string" },
+        "telebirrInstructions": { "type": "string" },
+        "cbeAccountName": { "type": "string" },
+        "cbeAccountNumber": { "type": "string" },
+        "cbeBranch": { "type": "string" },
+        "cbeInstructions": { "type": "string" },
+        "otherProviderName": { "type": "string" },
+        "otherProviderAccount": { "type": "string" },
+        "otherProviderInstructions": { "type": "string" },
+        "referralRewardEtb": { "type": "number" },
+        "currencyCode": { "type": "string" },
+        "maintenanceMode": { "type": "boolean" },
+        "supportEmail": { "type": "string" },
+        "supportTelegram": { "type": "string" },
+        "supportPhone": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["appName", "tagline", "announcementEn", "announcementAm", "telebirrName", "telebirrNumber", "telebirrInstructions", "cbeAccountName", "cbeAccountNumber", "cbeBranch", "cbeInstructions", "otherProviderName", "otherProviderAccount", "otherProviderInstructions", "referralRewardEtb", "currencyCode", "maintenanceMode", "supportEmail", "supportTelegram", "supportPhone", "createdAt", "updatedAt"]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "Immutable admin action audit trail.",
+      "type": "object",
+      "properties": {
+        "adminUid": { "type": "string" },
+        "adminEmail": { "type": "string" },
+        "action": { "type": "string" },
+        "targetType": { "type": "string" },
+        "targetId": { "type": "string" },
+        "details": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["adminUid", "adminEmail", "action", "targetType", "targetId", "details", "createdAt"]
+    },
+    "SupportTicket": {
+      "title": "SupportTicket",
+      "description": "Customer support request optionally linked to an order.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "userEmail": { "type": "string" },
+        "orderId": { "type": "string" },
+        "subject": { "type": "string" },
+        "message": { "type": "string" },
+        "status": { "type": "string", "enum": ["Open", "In Progress", "Resolved"] },
+        "adminReply": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "userEmail", "subject", "message", "status", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/User" },
+      "description": "User profile and account settings"
+    },
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminAllowlist" },
+      "description": "Explicitly authorized admin UIDs"
+    },
+    "/platforms/{platformId}": {
+      "schema": { "$ref": "#/entities/Platform" },
+      "description": "Social media platform categories"
+    },
+    "/services/{serviceId}": {
+      "schema": { "$ref": "#/entities/Service" },
+      "description": "Authorized social media service offerings"
+    },
+    "/wallets/{userId}": {
+      "schema": { "$ref": "#/entities/Wallet" },
+      "description": "Server-validated user wallet balances"
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/Order" },
+      "description": "Customer service orders"
+    },
+    "/transactions/{txId}": {
+      "schema": { "$ref": "#/entities/Transaction" },
+      "description": "Wallet ledger transactions"
+    },
+    "/deposits/{depositId}": {
+      "schema": { "$ref": "#/entities/Deposit" },
+      "description": "Ethiopian payment deposit requests and receipts"
+    },
+    "/notifications/{notificationId}": {
+      "schema": { "$ref": "#/entities/Notification" },
+      "description": "In-app notifications and announcements"
+    },
+    "/referrals/{referredUid}": {
+      "schema": { "$ref": "#/entities/Referral" },
+      "description": "Referral attribution and rewards"
+    },
+    "/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/AppSettings" },
+      "description": "Global application settings"
+    },
+    "/auditLogs/{logId}": {
+      "schema": { "$ref": "#/entities/AuditLog" },
+      "description": "Immutable admin audit logs"
+    },
+    "/supportTickets/{ticketId}": {
+      "schema": { "$ref": "#/entities/SupportTicket" },
+      "description": "Customer support tickets"
+    },
+    "/referralCodes/{code}": {
+      "schema": { "$ref": "#/entities/Referral" },
+      "description": "Publicly resolvable referral code to referrer UID mapping (get-only, no list)"
+    }
+  }
+}

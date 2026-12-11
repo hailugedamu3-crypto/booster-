@@ -13,6 +13,10 @@ jobs:
     name: Build & Verify BOOSTORA.apk
     runs-on: ubuntu-latest
 
+    env:
+      ANDROID_HOME: /usr/local/lib/android/sdk
+      ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -24,48 +28,88 @@ jobs:
           java-version: "21"
           cache: gradle
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-        with:
-          accept-android-sdk-licenses: true
-          packages: |
-            platform-tools
-            cmdline-tools;latest
-            platforms;android-35
-            build-tools;35.0.0
-
-      - name: Ensure Android SDK 36.1 & licenses are ready
+      - name: Configure Android SDK & accept licenses
         shell: bash
         run: |
-          set +o pipefail
-          SDK_MANAGER=$(command -v sdkmanager || find "$ANDROID_HOME" -name sdkmanager -type f 2>/dev/null | head -n 1)
-          if [ -z "$SDK_MANAGER" ]; then
-            echo "sdkmanager not found under ANDROID_HOME=$ANDROID_HOME"
+          set -euo pipefail
+
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          if [ ! -d "$SDK_ROOT" ]; then
+            echo "ERROR: Android SDK directory not found at $SDK_ROOT"
             exit 1
           fi
-          echo "Using sdkmanager: $SDK_MANAGER"
-          mkdir -p "$ANDROID_HOME/licenses"
-          yes | "$SDK_MANAGER" --sdk_root="$ANDROID_HOME" --licenses || true
-          yes | "$SDK_MANAGER" --sdk_root="$ANDROID_HOME" --install "platforms;android-36" "platforms;android-36.1" "build-tools;36.0.0" || true
-          yes | "$SDK_MANAGER" --sdk_root="$ANDROID_HOME" --licenses || true
-          ls -la "$ANDROID_HOME/licenses"
+
+          export ANDROID_HOME="$SDK_ROOT"
+          export ANDROID_SDK_ROOT="$SDK_ROOT"
+          echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$ANDROID_SDK_ROOT" >> "$GITHUB_ENV"
+
+          SDK_MANAGER="$(find "$SDK_ROOT/cmdline-tools" -maxdepth 3 -name sdkmanager -type f 2>/dev/null | sort -V | tail -n 1 || true)"
+          if [ -z "$SDK_MANAGER" ] && command -v sdkmanager >/dev/null 2>&1; then
+            SDK_MANAGER="$(command -v sdkmanager)"
+          fi
+
+          if [ -z "$SDK_MANAGER" ] || [ ! -x "$SDK_MANAGER" ]; then
+            echo "ERROR: Existing Android command-line tools (sdkmanager) not found under $SDK_ROOT/cmdline-tools"
+            ls -la "$SDK_ROOT" || true
+            exit 1
+          fi
+
+          CMDLINE_BIN_DIR="$(dirname "$SDK_MANAGER")"
+          echo "$CMDLINE_BIN_DIR" >> "$GITHUB_PATH"
+          echo "$SDK_ROOT/platform-tools" >> "$GITHUB_PATH"
+          echo "Using existing sdkmanager: $SDK_MANAGER"
+
+          mkdir -p "$SDK_ROOT/licenses"
+          echo "=== Accepting Android SDK licenses non-interactively ==="
+          set +o pipefail
+          yes | "$SDK_MANAGER" --sdk_root="$SDK_ROOT" --licenses
+          LICENSE_EC=$?
+          set -euo pipefail
+          if [ "$LICENSE_EC" -ne 0 ]; then
+            echo "ERROR: sdkmanager --licenses failed with exit code $LICENSE_EC"
+            exit "$LICENSE_EC"
+          fi
+          ls -la "$SDK_ROOT/licenses"
+
+          echo "=== Installing supported Android SDK packages ==="
+          "$SDK_MANAGER" --sdk_root="$SDK_ROOT" \
+            "platform-tools" \
+            "platforms;android-35" \
+            "build-tools;35.0.0" \
+            "platforms;android-36" \
+            "build-tools;36.0.0" || {
+              echo "ERROR: Failed to install core SDK packages. Installed packages:"
+              "$SDK_MANAGER" --sdk_root="$SDK_ROOT" --list_installed || true
+              exit 1
+            }
+
+          echo "=== Installing Android 36.1 platform (compileSdk 36.1) ==="
+          "$SDK_MANAGER" --sdk_root="$SDK_ROOT" "platforms;android-36.1" || {
+            echo "WARNING: sdkmanager platforms;android-36.1 returned non-zero; checking repo list (AGP can also auto-resolve):"
+            "$SDK_MANAGER" --sdk_root="$SDK_ROOT" --list | grep -E "android-36|build-tools;36" || true
+          }
 
       - name: Restore project signing keystore for Firebase Google Sign-In
         shell: bash
         run: |
+          set -euo pipefail
           if [ ! -f debug.keystore ] && [ -f debug.keystore.base64 ]; then
             base64 -d debug.keystore.base64 > debug.keystore
+            echo "Restored debug.keystore from debug.keystore.base64"
           fi
           chmod +x gradlew
 
       - name: Run unit tests & build signed installable APK
         shell: bash
         run: |
-          ./gradlew :app:testDebugUnitTest --tests com.example.ExampleUnitTest :app:assembleDebug --no-daemon
+          set -euo pipefail
+          ./gradlew :app:testDebugUnitTest --tests com.example.ExampleUnitTest :app:assembleDebug --no-daemon --stacktrace
 
       - name: Package & verify BOOSTORA.apk
         shell: bash
         run: |
+          set -euo pipefail
           mkdir -p dist
           cp app/build/outputs/apk/debug/app-debug.apk dist/BOOSTORA.apk
           unzip -tq dist/BOOSTORA.apk

@@ -26,13 +26,25 @@ jobs:
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
+        with:
+          accept-android-sdk-licenses: true
 
-      - name: Install Android SDK 36.1 & accept licenses
+      - name: Configure Android SDK command-line tools & accept all licenses
         shell: bash
         run: |
-          SDK_MANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
-          yes | "$SDK_MANAGER" --licenses >/dev/null 2>&1 || true
-          "$SDK_MANAGER" "platforms;android-36" "platforms;android-36.1" "build-tools;36.0.0" || true
+          set +o pipefail
+          SDK_MANAGER=$(command -v sdkmanager || find "$ANDROID_HOME" -name sdkmanager -type f 2>/dev/null | head -n 1)
+          if [ -z "$SDK_MANAGER" ]; then
+            echo "sdkmanager not found under ANDROID_HOME=$ANDROID_HOME"
+            exit 1
+          fi
+          echo "Using sdkmanager: $SDK_MANAGER"
+          mkdir -p "$ANDROID_HOME/licenses"
+          yes | "$SDK_MANAGER" --sdk_root="$ANDROID_HOME" --licenses || true
+          yes | "$SDK_MANAGER" --sdk_root="$ANDROID_HOME" --install "platform-tools" "platforms;android-36" "build-tools;36.0.0" || true
+          yes | "$SDK_MANAGER" --sdk_root="$ANDROID_HOME" --install "platforms;android-36.1" || true
+          yes | "$SDK_MANAGER" --sdk_root="$ANDROID_HOME" --licenses || true
+          ls -la "$ANDROID_HOME/licenses"
 
       - name: Restore project signing keystore for Firebase Google Sign-In
         shell: bash
